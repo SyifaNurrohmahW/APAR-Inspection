@@ -68,26 +68,47 @@ app.use('/api/jenis-bahan', jenisBahanRoutes);
 const profileRoutes = require('./routes/profile');
 app.use('/api/profile', profileRoutes);
 
-// Init DB Tables if needed
-const KapalModel = require('./models/kapal');
-const DataPenggunaModel = require('./models/dataPengguna');
-const LokasiModel = require('./models/lokasi');
-const DataAparModel = require('./models/dataApar');
-const JenisBahanModel = require('./models/jenisBahan');
-const InspeksiModel = require('./models/inspeksi');
-const PengisianUlangModel = require('./models/pengisianUlang');
-const RiwayatModel = require('./models/riwayat');
-const NotifikasiModel = require('./models/notifikasi');
+// Healthcheck routes
+app.get('/', (req, res) => {
+  res.status(200).json({
+    status: 'ok',
+    message: 'APAR Inspection API is running'
+  });
+});
 
-KapalModel.initTable();
-DataPenggunaModel.initTable();
-LokasiModel.initTable();
-DataAparModel.initTable();
-JenisBahanModel.initTable();
-InspeksiModel.initTable();
-PengisianUlangModel.initTable();
-RiwayatModel.initTable();
-NotifikasiModel.initTable();
+app.get('/api/health', (req, res) => {
+  res.status(200).json({
+    status: 'ok',
+    message: 'APAR Inspection API is healthy'
+  });
+});
+
+// Init DB Tables if needed (skip otomatis di serverless agar cold start cepat)
+const initDatabase = () => {
+  const KapalModel = require('./models/kapal');
+  const DataPenggunaModel = require('./models/dataPengguna');
+  const LokasiModel = require('./models/lokasi');
+  const DataAparModel = require('./models/dataApar');
+  const JenisBahanModel = require('./models/jenisBahan');
+  const InspeksiModel = require('./models/inspeksi');
+  const PengisianUlangModel = require('./models/pengisianUlang');
+  const RiwayatModel = require('./models/riwayat');
+  const NotifikasiModel = require('./models/notifikasi');
+
+  KapalModel.initTable();
+  DataPenggunaModel.initTable();
+  LokasiModel.initTable();
+  DataAparModel.initTable();
+  JenisBahanModel.initTable();
+  InspeksiModel.initTable();
+  PengisianUlangModel.initTable();
+  RiwayatModel.initTable();
+  NotifikasiModel.initTable();
+};
+
+if (require.main === module || process.env.RUN_DB_INIT === 'true') {
+  initDatabase();
+}
 
 if (require.main === module) {
   app.listen(port, '0.0.0.0', () => {

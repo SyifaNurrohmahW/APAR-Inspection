@@ -2,11 +2,39 @@ const db = require('mysql2');
 require('dotenv').config();
 
 const connectionUri = process.env.MYSQL_URL || process.env.DATABASE_URL;
+const isServerless = Boolean(process.env.VERCEL);
+const connectionLimit = isServerless ? 5 : 10;
+
+const shouldUseSsl = (hostOrUri) => {
+    if (process.env.DB_SSL === 'false') {
+        return false;
+    }
+    if (process.env.DB_SSL === 'true') {
+        return true;
+    }
+    return String(hostOrUri || '').includes('tidbcloud.com');
+};
 
 let pool;
 if (connectionUri) {
     console.log('Connecting to Database using connection URI');
-    pool = db.createPool(connectionUri);
+    const poolConfig = {
+        uri: connectionUri,
+        waitForConnections: true,
+        connectionLimit,
+        queueLimit: 0,
+        enableKeepAlive: true,
+        keepAliveInitialDelay: 10000
+    };
+
+    if (shouldUseSsl(connectionUri)) {
+        poolConfig.ssl = {
+            minVersion: 'TLSv1.2',
+            rejectUnauthorized: true
+        };
+    }
+
+    pool = db.createPool(poolConfig);
 } else {
     const host = process.env.DB_HOST || process.env.MYSQLHOST || '127.0.0.1';
     const user = process.env.DB_USER || process.env.MYSQLUSER;
@@ -16,18 +44,27 @@ if (connectionUri) {
 
     console.log('Connecting to Database host:', host, 'port:', port, 'user:', user, 'database:', database);
 
-    pool = db.createPool({
+    const poolConfig = {
         host: host,
         user: user,
         password: password,
         database: database,
         port: port,
         waitForConnections: true,
-        connectionLimit: 10,
+        connectionLimit,
         queueLimit: 0,
         enableKeepAlive: true,
         keepAliveInitialDelay: 10000
-    });
+    };
+
+    if (shouldUseSsl(host)) {
+        poolConfig.ssl = {
+            minVersion: 'TLSv1.2',
+            rejectUnauthorized: true
+        };
+    }
+
+    pool = db.createPool(poolConfig);
 }
 
 // Tes koneksi saat pertama kali diinisialisasi
